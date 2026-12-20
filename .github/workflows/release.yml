@@ -7,7 +7,7 @@ on:
         description: "Tag to release (defaults to next vX.Y.Z patch)"
         required: false
   push:
-    branches: [main]
+    branches: [master]
     paths:
       - "bootstrap/**"
       - "cmd/**"

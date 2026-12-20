@@ -59,13 +59,13 @@ still previews everything without touching your system. See
 Linux and macOS:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/fredericowu/aw-remote-host/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/fredericowu/aw-remote-host/master/install.sh | sh
 ```
 
 Windows (PowerShell):
 
 ```powershell
-irm https://raw.githubusercontent.com/fredericowu/aw-remote-host/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/fredericowu/aw-remote-host/master/install.ps1 | iex
 ```
 
 Both pin an exact release version, verify its SHA-256 checksum against the
@@ -87,7 +87,7 @@ baked into the Go binary at build time — editing the on-disk copy under
 commit `753214a`) only takes effect on the target machine once the
 **binary itself** is rebuilt/released and re-installed there:
 
-1. A push to `main` that changes the remote-host runtime, bootstrap scripts,
+1. A push to `master` that changes the remote-host runtime, bootstrap scripts,
    installer, or release workflow runs `release.yml`, bumps the latest
    `vX.Y.Z` patch tag, and publishes
    `dist/aw-remote-host_<version>_<os>_<arch>.tar.gz` + `checksums.txt` on the
@@ -96,7 +96,7 @@ commit `753214a`) only takes effect on the target machine once the
 2. On the target machine, re-run the installer to pull the new pinned
    version and replace the binary in place:
    ```sh
-   curl -fsSL https://raw.githubusercontent.com/fredericowu/aw-remote-host/main/install.sh | sh
+   curl -fsSL https://raw.githubusercontent.com/fredericowu/aw-remote-host/master/install.sh | sh
    ```
    (or set `AW_REMOTE_HOST_VERSION=<tag>` to pin explicitly instead of the
    script's built-in default).
@@ -590,7 +590,7 @@ Updating by hand is still available, and is the fallback if the link itself
 is down:
 
 ```powershell
-irm https://raw.githubusercontent.com/fredericowu/aw-remote-host/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/fredericowu/aw-remote-host/master/install.ps1 | iex
 taskkill /F /IM aw-remote-host.exe
 taskkill /F /IM aw-remote-hostw.exe
 schtasks /Run /TN aw-remote-host
@@ -616,7 +616,7 @@ Windows 10 1809 or newer. `pwsh` when installed, else `powershell.exe`.
 Install:
 
 ```powershell
-irm https://raw.githubusercontent.com/fredericowu/aw-remote-host/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/fredericowu/aw-remote-host/master/install.ps1 | iex
 ```
 
 Then, in a **new** terminal (the installer adds itself to your user PATH):
