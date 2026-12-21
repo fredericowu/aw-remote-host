@@ -88,3 +88,27 @@ running, just undersized").
   `bootstrap/podman/verify.sh`'s `check_podman_machine_sizing` for the
   pattern (a function invoked as `check_podman_machine_sizing || true`, so
   `set -e` is ignored for its entire body per POSIX).
+
+## `shared_mount_root.sh` — the remote-mounts root
+
+Prepares and probes `<workspace host dir>/.aw-workspace/mounts` as a **shared
+mount**, so a FUSE mount made by one container (aw-app-filesystem) is read by
+consumers that are already running, with no recreate. Sourced by
+`workspace/install.sh` (prepare, export `AW_REMOTE_MOUNTS_ROOT`) and
+`workspace/verify.sh` (re-apply on every boot, compare with what the running
+container was told).
+
+- Does nothing unless `fuse` (or `privileged`) is in the effective
+  `AW_HOST_POWER`. It never grants `/dev/fuse`/`SYS_ADMIN` and never mounts
+  anything remote.
+- **Idempotent**: binds only when the directory is not yet a mount point,
+  `--make-shared` only when it is not yet shared — a repeat boot never stacks.
+- **Probe = proof, not a flag read**: shared in `mountinfo` *and* a tmpfs
+  mount/umount round trip beneath it succeeds.
+- **Failure is a degradation marker, never a failed module**
+  (`~/.aw-remote-host/degradations/shared-mount-root`, one writer:
+  `shared_root_sync_marker`, SET on failure and CLEAR on success or when no
+  longer wanted). The variable stays unset, so the app shows Unsupported.
+- Test: `tests/bootstrap/shared_mount_root_test.sh` runs every real mount in a
+  throwaway `unshare -Urm` namespace (repeat boots, a running slave consumer
+  seeing a later mount, a negative control, refused-mount and recovery).
