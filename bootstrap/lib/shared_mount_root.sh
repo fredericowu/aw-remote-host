@@ -26,8 +26,9 @@
 # and aw-app-filesystem shows "Unsupported"). SET and CLEAR live in
 # shared_root_sync_marker, the one writer of that marker.
 
-# Relative to the workspace host dir. Inside the workspace container it is
-# /opt/aw-workspace/.aw-workspace/mounts; core derives it from the same path.
+# Relative to the workspace host dir. AW_REMOTE_MOUNTS_ROOT carries the HOST
+# path (like AW_WORKSPACE_HOST_DIR); inside the workspace container the same
+# directory is /opt/aw-workspace/.aw-workspace/mounts.
 SHARED_ROOT_REL="${SHARED_ROOT_REL:-.aw-workspace/mounts}"
 SHARED_ROOT_MARKER_NAME="shared-mount-root"
 
