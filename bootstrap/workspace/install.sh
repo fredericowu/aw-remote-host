@@ -126,6 +126,22 @@ source "$NETWORK_LIB_DIR/../lib/image.sh"
 source "$NETWORK_LIB_DIR/../lib/image_integrity.sh"
 ensure_network "$NETWORK_NAME"
 
+# Remote-mounts root (aw-app-filesystem). Only when `fuse` is in the effective
+# grant set, make <host dir>/.aw-workspace/mounts a SHARED mount and prove this
+# process can mount beneath it; AW_REMOTE_MOUNTS_ROOT is exported to the
+# workspace only when that proof passed. A failure writes a degradation marker
+# and leaves the variable empty (aw-app-filesystem then shows Unsupported); it
+# never fails this script, because a verify/install failure aborts the whole
+# module chain over a feature the workspace does not need to boot.
+# shellcheck source=../lib/shared_mount_root.sh
+source "$NETWORK_LIB_DIR/../lib/shared_mount_root.sh"
+AW_REMOTE_MOUNTS_ROOT="$(shared_root_sync_marker "$HOST_DIR" "$AW_HOST_POWER")"
+if [ -n "$AW_REMOTE_MOUNTS_ROOT" ]; then
+  echo "workspace: remote-mounts root ready at $AW_REMOTE_MOUNTS_ROOT (shared mount)"
+elif shared_root_wants "$AW_HOST_POWER"; then
+  echo "workspace: remote-mounts root UNAVAILABLE — $(cat "$(shared_root_marker_path)" 2>/dev/null)" >&2
+fi
+
 # First-run seed: the repo is baked into the image at $CONTAINER_WORKDIR, but a
 # bind-mount over that path would MASK it with an empty host dir. So if the host
 # dir is empty, populate it from the image first. Re-bootstrap with an existing
@@ -287,6 +303,12 @@ if podman container exists "$CONTAINER_NAME"; then
       | sed -n 's/^AW_HOST_POWER=//p' | head -n1)" != "$AW_HOST_POWER" ]; then
     echo "workspace: AW_HOST_POWER changed (now '${AW_HOST_POWER:-none}') — recreating to pick it up"
     podman rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
+  # Both directions again: a root that went away (host reboot, grant revoked)
+  # must stop being advertised, and one that came back must start being.
+  elif [ "$(podman inspect "$CONTAINER_NAME" --format '{{range .Config.Env}}{{println .}}{{end}}' \
+      | sed -n 's/^AW_REMOTE_MOUNTS_ROOT=//p' | head -n1)" != "$AW_REMOTE_MOUNTS_ROOT" ]; then
+    echo "workspace: remote-mounts root changed (now '${AW_REMOTE_MOUNTS_ROOT:-none}') — recreating to pick it up"
+    podman rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
   elif [ "$(podman inspect "$CONTAINER_NAME" --format '{{range .Config.Env}}{{println .}}{{end}}' \
       | sed -n 's/^AW_HOST_GPU_DEVICES=//p' | head -n1)" != "$AW_HOST_GPU_DEVICES" ]; then
     echo "workspace: GPU device selection changed — recreating to pick it up"
@@ -345,6 +367,7 @@ if ! podman container exists "$CONTAINER_NAME"; then
     ${RUNNER_WARM_CONTAINER:+-e RUNNER_WARM_CONTAINER="$RUNNER_WARM_CONTAINER"} \
     -e AW_HOST_POWER="$AW_HOST_POWER" \
     -e AW_HOST_GPU_DEVICES="$AW_HOST_GPU_DEVICES" \
+    -e AW_REMOTE_MOUNTS_ROOT="$AW_REMOTE_MOUNTS_ROOT" \
     -e AW_WORKSPACE_WORKERS="$AW_WORKSPACE_WORKERS" \
     "$IMAGE"
 fi

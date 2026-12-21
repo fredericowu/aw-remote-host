@@ -43,6 +43,29 @@ if [ "$(podman inspect "$CONTAINER_NAME" --format '{{.HostConfig.Init}}')" != "t
   exit 1
 fi
 
+# Remote-mounts root (aw-app-filesystem). The shared mount does not survive a
+# host boot, so THIS is the half that re-applies it on every boot: when `fuse`
+# is granted, re-prepare and re-probe the root here (idempotent, no stacked
+# binds), keep the degradation marker in step, and compare what the RUNNING
+# container was told (AW_REMOTE_MOUNTS_ROOT) with what is true now. A mismatch
+# exits 1 so install.sh recreates it once; a root that cannot be prepared is
+# reported through the marker and is NOT a verify failure (install.sh would
+# fail the same way, and verify runs again after it, so failing here would
+# abort the module chain over an optional feature).
+_VERIFY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../lib/shared_mount_root.sh
+source "$_VERIFY_DIR/../lib/shared_mount_root.sh" 2>/dev/null || true
+if declare -F shared_root_sync_marker >/dev/null 2>&1; then
+  _host_dir="${AW_WORKSPACE_HOST_DIR:-${HOME}/aw-workspace}"
+  _want_root="$(shared_root_sync_marker "$_host_dir" "${AW_HOST_POWER:-}")"
+  _have_root="$(podman inspect "$CONTAINER_NAME" --format '{{range .Config.Env}}{{println .}}{{end}}' \
+    | sed -n 's/^AW_REMOTE_MOUNTS_ROOT=//p' | head -n1)"
+  if [ "$_want_root" != "$_have_root" ]; then
+    echo "workspace: remote-mounts root is '${_want_root:-none}' but the container was told '${_have_root:-none}' — recreating" >&2
+    exit 1
+  fi
+fi
+
 # The RUNNING container, not just the image: a container built from a bad
 # layer keeps that layer for its whole life, so repairing the image alone
 # would leave this host broken until something else happened to recreate it.

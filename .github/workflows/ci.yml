@@ -34,6 +34,7 @@ jobs:
           bash tests/bootstrap/entrypoint_test.sh
           bash tests/bootstrap/podman_machine_test.sh
           bash tests/bootstrap/podman_machine_verify_test.sh
+          bash tests/bootstrap/shared_mount_root_test.sh
       - name: shellcheck bootstrap scripts
         run: |
           if ! command -v shellcheck >/dev/null 2>&1; then
